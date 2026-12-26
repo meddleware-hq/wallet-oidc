@@ -257,8 +257,8 @@ stored); `check:dist` proves one script, one stylesheet, nothing inline, no exte
 | I8 | No cookie, no session, no address or signature in a log | `middleware.rs:80`, `tests/logging.rs` | `logging.rs` | HOLDS |
 | I9 | Sui multisig, zkLogin, passkey and high-S signatures are refused | `sui.rs`, `sig.rs` | `verify.rs` | HOLDS |
 | I10 | The service runs with a DML-only role; migrations run as the owner | `OPERATIONS.md`, `services.conf:97-100` | `store_contract.rs::the_application_role_needs_only_dml` | HOLDS (PG half not run) |
-| I11 | Discovery states exactly what the provider does | `app.rs:160-179` | `discovery_states_the_contract` | GAP (F2) |
-| I12 | A wallet's sign-in cannot be denied by a third party | `postgres.rs:120-186` | none | GAP (F1) |
+| I11 | Discovery states exactly what the provider does | `app.rs` | `discovery_states_the_contract` | HOLDS (F2 resolved) |
+| I12 | A wallet's sign-in cannot be denied by a third party | `postgres.rs`, `memory.rs` | `store_contract.rs` (`caps_count_unexpired_challenges`, `the_cap_holds_under_concurrency`) | HOLDS (F1 resolved) |
 | I13 | Every personal-data table has a record row and a deletion path | none | none | GAP (F3) |
 | I14 | The page loads nothing but its own script and stylesheet and stores nothing | `check-dist.mjs`, ESLint, CSP | `storage.spec.ts`, `csp-fixture.test.ts` | HOLDS (Playwright not run here) |
 
@@ -352,11 +352,11 @@ and runs the PostgreSQL half with a coverage gate of 90 % of lines (`rust-ci.yml
 - [x] deps install clean — `--locked`, `npm ci`
 
 ### pre-testnet
-- [x] SECURITY.md present — present, but its scope is stale (F6)
-- [ ] `SECURITY.md` covers the provider — F6
-- [ ] challenge caps do not lock a wallet out — F1
-- [ ] discovery states the provider's actual behaviour — F2
-- [ ] advisory gate for the page's production dependencies — F7
+- [x] SECURITY.md present
+- [x] `SECURITY.md` covers the provider — F6 (service, login page and image are in its scope)
+- [x] challenge caps do not lock a wallet out — F1 (the oldest challenge is dropped at the cap; `store_contract.rs`)
+- [x] discovery states the provider's actual behaviour — F2 (`discovery_states_the_contract`)
+- [x] advisory gate for the page's production dependencies — F7 (`mw-audit-gate` in `ui-ci.yml`)
 - [x] image signed, SBOM and provenance attested, scanned before signing, deployed by digest — F12
 
 ### pre-mainnet
@@ -416,3 +416,7 @@ and runs the PostgreSQL half with a coverage gate of 90 % of lines (`rust-ci.yml
 ## Re-verification 2026-12-11 (0.0.4)
 
 F1: at an address's cap the oldest challenge of that address is dropped and the new one issued (both stores, in the same transaction as the cap check in PostgreSQL, and against the table-wide cap counted after the eviction), so a third party who knows an address can no longer lock its owner out; the `AddressFull` outcome and its `429` no longer exist (the global cap still answers `429 too_many_challenges`). Tests: `caps_count_unexpired_challenges` and `the_cap_holds_under_concurrency` in `store_contract.rs` for both stores, `outstanding_challenges_are_capped` in `provider.rs`. F2: discovery now says `request_uri_parameter_supported: false` and `response_modes_supported: ["query"]` (asserted in the discovery test; the status probe's substring ends before them). F7: `ui-ci.yml` runs `mw-audit-gate` on the page's production dependencies (0 high or critical today). The full workspace tests pass against PostgreSQL.
+
+## Record check 2026-12-26 (no new pass)
+
+The tables brought in line with findings resolved earlier, each checked in the code and in CI: F1, F2, F6, F7: the four readiness gates that waited on them are ticked and invariants I11 and I12 read HOLDS.
