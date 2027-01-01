@@ -19,7 +19,7 @@
 
 # ── ui: the login page ───────────────────────────────────────────────────────
 # The page is static files, so this stage runs on the builder's architecture and its output serves every target.
-FROM --platform=$BUILDPLATFORM docker.io/library/node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS ui
+FROM --platform=$BUILDPLATFORM docker.io/library/node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS ui
 # No tool in the build may send telemetry or look for updates.
 ENV DO_NOT_TRACK=1 NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false
 WORKDIR /ui
@@ -40,7 +40,7 @@ RUN mkdir -p /out \
 # ── chef: the Rust toolchain with the musl C toolchain ───────────────────────
 # `ring` and sqlx's rustls compile C and assembly, so the musl target needs a musl C compiler: musl-tools provides `musl-gcc` for the
 # architecture of the image (x86_64 or aarch64), so no cross toolchain is involved.
-FROM docker.io/library/rust:1-slim@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS chef
+FROM docker.io/library/rust:1-slim@sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97 AS chef
 RUN apt-get update \
  && apt-get install -y --no-install-recommends musl-tools \
  && rm -rf /var/lib/apt/lists/* \
